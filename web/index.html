@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PedsResus · Weight-Based Pediatric Emergency Card</title>
+<meta name="description" content="Enter age or weight and get a one-screen pediatric emergency card: estimated weight, normal vitals, shock energies, tube sizes, fluids and CPR targets, from PALS, APLS and AAP guidance.">
+<meta name="theme-color" content="#F6F3EE">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#F6F3EE; --panel:#FFFFFF; --line:#E4DED4; --soft:#EFEAE2; --ink:#111111; --muted:#6B655C; --gold:#A8875A; --gold-ink:#8A6B3F; --red:#9A3B2E; --green:#4F6B57; --serif:'Cormorant Garamond',Georgia,serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 Inter,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+  a { color:var(--ink); text-underline-offset:3px; }
+  .wrap { max-width:1180px; margin:0 auto; padding:0 24px; }
+  .eyebrow { font:500 11px/1 Inter,sans-serif; letter-spacing:.24em; text-transform:uppercase; color:var(--gold-ink); }
+  .hero { padding:64px 0 40px; border-bottom:1px solid var(--line); position:relative; overflow:hidden; }
+  .pulse { position:absolute; right:6%; top:50%; width:340px; height:340px; transform:translateY(-50%); pointer-events:none; }
+  .pulse span { position:absolute; inset:0; border:1px solid var(--gold); border-radius:50%; opacity:0; animation:ring 4.8s cubic-bezier(.16,1,.3,1) infinite; }
+  .pulse span:nth-child(2) { animation-delay:1.6s; } .pulse span:nth-child(3) { animation-delay:3.2s; }
+  @keyframes ring { 0% { transform:scale(.2); opacity:.9; } 100% { transform:scale(1); opacity:0; } }
+  @media (max-width:760px) { .pulse { display:none; } }
+  h1 { font:500 clamp(52px,9vw,120px)/.92 var(--serif); letter-spacing:-.03em; margin:18px 0 0; position:relative; }
+  h1 .w { display:inline-block; overflow:hidden; vertical-align:top; padding-bottom:.06em; }
+  h1 .w span { display:inline-block; transform:translateY(110%); animation:rise 1.1s cubic-bezier(.16,1,.3,1) forwards; }
+  h1 em { font-style:italic; font-weight:400; color:var(--gold-ink); }
+  @keyframes rise { to { transform:none; } }
+  .lede { max-width:600px; color:var(--muted); font-size:19px; margin:22px 0 0; opacity:0; animation:fade 1s .5s forwards; position:relative; }
+  @keyframes fade { to { opacity:1; } }
+
+  .input { display:flex; flex-wrap:wrap; gap:18px 32px; align-items:flex-end; padding:32px 0; border-bottom:1px solid var(--line); position:sticky; top:0; background:rgba(246,243,238,.94); backdrop-filter:blur(10px); z-index:5; }
+  .f label { display:block; font-size:12px; font-weight:500; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
+  .f input { width:120px; padding:6px 2px; border:0; border-bottom:1px solid var(--ink); background:transparent; font:400 34px/1.1 var(--serif); color:var(--ink); border-radius:0; }
+  .f input:focus { outline:none; border-bottom-color:var(--gold); box-shadow:0 1px 0 var(--gold); }
+  .or { font:italic 400 22px var(--serif); color:var(--muted); padding-bottom:10px; }
+  .wnote { font-size:14px; color:var(--muted); padding-bottom:12px; }
+  .wnote b { color:var(--ink); font-weight:500; }
+  .btn { font:500 14px Inter,sans-serif; padding:10px 18px; border-radius:99px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer; min-height:44px; transition:all .25s; }
+  .btn:hover { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  .quick { display:flex; flex-wrap:wrap; gap:6px; }
+  .quick button { font:500 13px Inter,sans-serif; padding:7px 12px; border-radius:99px; border:1px solid var(--line); background:#fff; cursor:pointer; min-height:38px; }
+  .quick button:hover { border-color:var(--ink); }
+
+  .board { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:16px; padding:32px 0 24px; }
+  .tile { grid-column:span 4; background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:26px; opacity:0; transform:translateY(16px); transition:opacity 1s ease, transform 1s cubic-bezier(.16,1,.3,1); }
+  .tile.in { opacity:1; transform:none; }
+  .tile.wide { grid-column:span 8; }
+  .tile.full { grid-column:span 12; }
+  @media (max-width:960px) { .tile, .tile.wide { grid-column:span 6; } }
+  @media (max-width:640px) { .tile, .tile.wide, .tile.full { grid-column:span 12; } }
+  .tile h2 { font:500 11px Inter,sans-serif; letter-spacing:.22em; text-transform:uppercase; color:var(--gold-ink); margin:0 0 14px; }
+  .big { font:400 64px/1 var(--serif); letter-spacing:-.02em; }
+  .big small { font:400 15px Inter,sans-serif; color:var(--muted); margin-left:6px; letter-spacing:0; }
+  .rows { display:grid; gap:0; }
+  .row { display:flex; justify-content:space-between; gap:16px; padding:10px 0; border-bottom:1px solid var(--soft); align-items:baseline; }
+  .row:last-child { border-bottom:0; }
+  .row span { color:var(--muted); font-size:14px; }
+  .row b { font:400 26px/1.1 var(--serif); white-space:nowrap; }
+  .row b small { font:400 13px Inter,sans-serif; color:var(--muted); margin-left:4px; }
+  .src { font-size:12px; color:var(--muted); margin:12px 0 0; }
+  .shock { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  @media (max-width:520px) { .shock { grid-template-columns:1fr; } }
+  .shock div { border:1px solid var(--soft); border-radius:4px; padding:14px; }
+  .shock p { margin:0; font-size:13px; color:var(--muted); }
+  .shock b { display:block; font:400 40px/1.1 var(--serif); }
+  .shock b small { font:400 14px Inter,sans-serif; color:var(--muted); }
+
+  .vitals { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  @media (max-width:640px) { .vitals { grid-template-columns:1fr; } }
+  .vit label { display:block; font-size:13px; color:var(--muted); margin-bottom:4px; }
+  .vit .range { font:400 30px/1.1 var(--serif); }
+  .vit input { width:100%; margin-top:10px; padding:8px 2px; border:0; border-bottom:1px solid var(--line); background:transparent; font:400 16px Inter,sans-serif; }
+  .vit input:focus { outline:none; border-bottom-color:var(--ink); }
+  .flag { display:inline-block; margin-top:8px; font-size:12px; font-weight:500; padding:4px 10px; border-radius:99px; transition:all .4s; }
+  .f-ok { background:#E6EDE5; color:var(--green); }
+  .f-lo, .f-hi { background:#F3DFDA; color:var(--red); }
+  .f-none { background:transparent; color:transparent; }
+
+  .empty { font:italic 400 30px var(--serif); color:var(--muted); padding:56px 0; text-align:center; grid-column:span 12; }
+  .disc { border-top:1px solid var(--line); padding:32px 0 64px; color:var(--muted); font-size:14px; }
+  .disc strong { color:var(--ink); }
+  .refs { columns:2 320px; column-gap:32px; font-size:13px; margin:16px 0 0; padding-left:18px; }
+  .refs li { margin-bottom:6px; break-inside:avoid; }
+  @media print { .hero, .quick, .input .btn, .disc .refs { display:none !important; } .input { position:static; } body { background:#fff; } .tile { opacity:1 !important; transform:none !important; break-inside:avoid; } }
+  @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } h1 .w span, .lede, .tile { transform:none; opacity:1; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="pulse" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="wrap">
+    <p class="eyebrow">PALS 2025 · APLS · AAP</p>
+    <h1 aria-label="PedsResus. One child, one card, in seconds."><span class="w"><span>PedsResus.</span></span><br><span class="w"><span style="animation-delay:.12s">One child, one card,</span></span> <span class="w"><span style="animation-delay:.24s"><em>in seconds.</em></span></span></h1>
+    <p class="lede">Enter an age or a measured weight. Get estimated weight, normal vitals, shock energies, airway sizes, fluids and CPR targets on one printable card, each with its source.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <form class="input" id="f" autocomplete="off" aria-label="Child age and weight" onsubmit="return false">
+    <div class="f"><label for="ay">Age, years</label><input type="number" id="ay" min="0" max="17" step="1" inputmode="numeric" placeholder="0"></div>
+    <div class="f"><label for="am">Months</label><input type="number" id="am" min="0" max="11" step="1" inputmode="numeric" placeholder="0"></div>
+    <div class="or">and/or</div>
+    <div class="f"><label for="wt">Measured weight, kg</label><input type="number" id="wt" min="0.5" max="150" step="0.1" inputmode="decimal" placeholder="—" style="width:170px"></div>
+    <div class="wnote" id="wnote">Measured weight is always preferred over an estimate.</div>
+    <div class="quick" aria-label="Quick ages"><button type="button" data-a="0,0">Newborn</button><button type="button" data-a="0,6">6 mo</button><button type="button" data-a="1,0">1 y</button><button type="button" data-a="3,0">3 y</button><button type="button" data-a="6,0">6 y</button><button type="button" data-a="10,0">10 y</button><button type="button" data-a="14,0">14 y</button></div>
+    <button type="button" class="btn" id="print">Print card</button>
+  </form>
+
+  <section class="board" id="board" aria-live="polite"><p class="empty">Enter an age or weight to build the card.</p></section>
+
+  <section class="disc">
+    <strong>For trained clinicians. Not a substitute for a protocol, a length-based tape or clinical judgment.</strong> Age-based weight formulas can be wrong by 10 to 25% or more; weigh the child whenever you can. Drug doses are left out on purpose: use your local formulary or a verified dosing reference. Always have one tube size above and below the calculated size ready.
+    <ol class="refs">
+      <li>Vital signs: American Red Cross, PALS 2025 reference card (Normal pediatric vital signs).</li>
+      <li>Hypotension: PALS definition: &lt;60 mmHg term neonate, &lt;70 infant, &lt;70 + 2 × age (1–10 y), &lt;90 (&gt;10 y).</li>
+      <li>Shock energy: AHA 2025 Pediatric Cardiac Arrest Algorithm (2, then 4, then ≥4 J/kg, max 10 J/kg or adult dose); synchronized cardioversion 0.5–1 J/kg, up to 2 J/kg.</li>
+      <li>Weight estimate: APLS 2011 formulae (0.5 × months + 4; 2 × years + 8; 3 × years + 7).</li>
+      <li>Tubes: Cole (uncuffed, age/4 + 4) and Duracher (cuffed, age/4 + 3.5); oral depth age/2 + 12 cm or 3 × tube ID.</li>
+      <li>Fluids: Holliday-Segar 4-2-1 rule; urine output target 1–2 mL/kg/h; isotonic maintenance fluids per AAP Clinical Practice Guideline 2018; boluses 10–20 mL/kg with reassessment (PALS 2020).</li>
+      <li>CPR: AHA 2025 (rate 100–120/min, depth one third of the chest, 15:2 with two rescuers before puberty, 30:2 single rescuer).</li>
+    </ol>
+    <p style="margin-top:24px">Source: <a href="https://github.com/Hassansyed21/peds-resus-card">github.com/Hassansyed21/peds-resus-card</a> · Built by <a href="https://syedkhawajahassan.hsyed6712.workers.dev">Syed Khawaja Hassan</a></p>
+  </section>
+</main>
+
+<script src="resus.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const num = id => { const v = parseFloat($(id).value); return isFinite(v) ? v : null; };
+  document.querySelectorAll('.quick button').forEach(b => b.onclick = () => { const [y, m] = b.dataset.a.split(','); $('ay').value = y; $('am').value = m; $('wt').value = ''; render(); });
+  $('print').onclick = () => print();
+  $('f').addEventListener('input', render);
+
+  const f1 = x => (Math.round(x * 10) / 10).toLocaleString();
+  const f0 = x => Math.round(x).toLocaleString();
+  function render() {
+    const y = num('ay'), m = num('am'), w = num('wt');
+    const hasAge = y !== null || m !== null;
+    const ageMonths = hasAge ? (y || 0) * 12 + (m || 0) : null;
+    const c = Resus.card({ ageMonths, weight: w });
+    if (!c) { $('board').innerHTML = '<p class="empty">Enter an age or weight to build the card.</p>'; $('wnote').innerHTML = 'Measured weight is always preferred over an estimate.'; return; }
+    $('wnote').innerHTML = c.weightSource === 'measured' ? `Using <b>measured weight ${f1(c.weight)} kg</b>.` : c.weightSource === 'estimated' ? `Using <b>estimated ${f1(c.weight)} kg</b> (${c.weightFormula}). Weigh the child if you can.` : c.note || '';
+    const T = [];
+    if (c.weight) T.push(`<article class="tile"><h2>Weight</h2><div class="big">${f1(c.weight)}<small>kg ${c.weightSource}</small></div>${c.weightSource === 'estimated' ? `<p class="src">${c.weightFormula}</p>` : ''}</article>`);
+    if (c.weight) T.push(`<article class="tile wide"><h2>Shock energy</h2><div class="shock"><div><p>Defibrillation · 1st</p><b>${f0(c.shock.first)}<small> J</small></b><p>2 J/kg</p></div><div><p>Defibrillation · 2nd</p><b>${f0(c.shock.second)}<small> J</small></b><p>4 J/kg</p></div><div><p>Subsequent, max</p><b>${f0(c.shock.max)}<small> J</small></b><p>≥4 J/kg, up to 10 J/kg or adult dose (capped here at 200 J)</p></div></div><div class="rows" style="margin-top:10px"><div class="row"><span>Synchronized cardioversion</span><b>${f1(c.cardio.lo)}–${f1(c.cardio.hi)}<small>J, then up to ${f1(c.cardio.max)} J</small></b></div></div></article>`);
+    if (c.airway) T.push(`<article class="tile"><h2>Airway</h2><div class="rows"><div class="row"><span>Cuffed ETT, ID</span><b>${c.airway.cuffed}<small>mm</small></b></div><div class="row"><span>Uncuffed ETT, ID</span><b>${c.airway.uncuffed}<small>mm</small></b></div><div class="row"><span>Oral depth at lip</span><b>${c.airway.depth}<small>cm</small></b></div></div><p class="src">${c.airway.note}</p></article>`);
+    if (c.weight) T.push(`<article class="tile"><h2>Fluids</h2><div class="rows"><div class="row"><span>Maintenance (4-2-1)</span><b>${f0(c.fluids.hourly)}<small>mL/h</small></b></div><div class="row"><span>Per 24 h</span><b>${f0(c.fluids.daily)}<small>mL</small></b></div><div class="row"><span>Bolus 10 / 20 mL/kg</span><b>${f0(c.fluids.bolus10)} / ${f0(c.fluids.bolus20)}<small>mL</small></b></div><div class="row"><span>Urine output target</span><b>≥ ${f1(c.fluids.urine)}<small>mL/h</small></b></div></div><p class="src">Isotonic fluids for maintenance (AAP 2018). Many centres cap maintenance at 100–120 mL/h. Reassess after every bolus.</p></article>`);
+    if (c.weight || c.vitals) T.push(`<article class="tile"><h2>CPR</h2><div class="rows"><div class="row"><span>Rate</span><b>100–120<small>/min</small></b></div><div class="row"><span>Depth</span><b>⅓ chest<small>${c.cpr.depth}</small></b></div><div class="row"><span>Ratio, 2 rescuers</span><b style="font-size:20px">${c.cpr.ratio}</b></div><div class="row"><span>With advanced airway</span><b>1 breath<small>every 2–3 s</small></b></div></div></article>`);
+    const vit = (id, label, r, unit) => `<div class="vit"><label for="${id}">${label}</label><div class="range">${r[0]}–${r[1]}<small style="font:13px Inter;color:var(--muted)"> ${unit}</small></div><input id="${id}" type="number" inputmode="numeric" placeholder="Check a reading"><span class="flag f-none" id="f${id}">.</span></div>`;
+    if (c.vitals) T.push(`<article class="tile full"><h2>Normal vital signs · ${c.vitals.group}</h2><div class="vitals">${vit('hr', 'Heart rate, awake', c.vitals.hr, '/min')}${vit('rr', 'Respiratory rate', c.vitals.rr, '/min')}${vit('sbp', 'Systolic blood pressure', c.vitals.sbp, 'mmHg')}</div><p class="src">Hypotension: systolic below <b>${c.vitals.hypo}</b> mmHg. Type a reading to check it against the normal range for age.</p></article>`);
+    $('board').innerHTML = T.join('');
+    const tiles = [...document.querySelectorAll('.tile')];
+    tiles.forEach((t, i) => setTimeout(() => t.classList.add('in'), reduce ? 0 : 60 * i));
+    if (c.vitals) ['hr', 'rr', 'sbp'].forEach(k => $(k).addEventListener('input', () => {
+      const v = parseFloat($(k).value), el = $('f' + k);
+      if (!isFinite(v)) { el.className = 'flag f-none'; el.textContent = '.'; return; }
+      const r = Resus.check(c, k, v); el.className = 'flag f-' + r.level; el.textContent = r.text;
+    }));
+  }
+  render();
+</script>
+</body>
+</html>
