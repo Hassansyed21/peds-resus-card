@@ -1,5 +1,7 @@
 # PedsResus: weight-based pediatric emergency card
 
+**🔗 Live: [peds-resus-card.hsyed6712.workers.dev](https://peds-resus-card.hsyed6712.workers.dev)**. Runs entirely in your browser.
+
 Enter an age, a measured weight, or both. PedsResus builds a one-screen, printable emergency card. Every value on it comes from a cited guideline.
 
 | Card section | Values | Source |
